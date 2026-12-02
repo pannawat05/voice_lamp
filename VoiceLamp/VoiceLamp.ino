@@ -7,13 +7,15 @@
 #include <ArduinoJson.h>
 #include <ESP_I2S.h>
 #include <math.h>
+#include "ota_version.h"
+#include "ota_manager.h"
 
 // =================================================
 // USER CONFIGURATION
 // =================================================
 
 const char* WHISPER_API_URL = "https://YOUR-NGROK-URL.ngrok-free.app/transcribe";
-const char* WHISPER_API_KEY = "voicelamp-secret-123";
+const char* WHISPER_API_KEY = "CHANGE_ME_TO_YOUR_WHISPER_API_KEY";
 
 #define I2S_BCLK 7
 #define I2S_WS   18
@@ -910,6 +912,11 @@ void setup() {
 
   setupWiFi();
 
+  // OTA check at boot. If an update is installed, the device restarts.
+  if (WiFi.status() == WL_CONNECTED) {
+    otaCheckForUpdate(true);
+  }
+
   I2S.setPins(
     I2S_BCLK,
     I2S_WS,
@@ -944,6 +951,11 @@ void loop() {
 
   if (serverStarted) {
     server.handleClient();
+  }
+
+  // Periodic OTA check runs between microphone processing cycles.
+  if (WiFi.status() == WL_CONNECTED) {
+    otaCheckForUpdate(false);
   }
 
   if (WiFi.status() != WL_CONNECTED) {
