@@ -1,0 +1,84 @@
+name: VoiceLamp Firmware Build & Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      fqbn_options:
+        description: 'Optional ESP32-S3 board options after esp32:esp32:esp32s3: (must match Arduino IDE)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Configure Arduino CLI
+        run: arduino-cli config init
+
+      - name: Install ESP32 platform
+        env:
+          CORE_VERSION: '3.3.11'
+        run: |
+          if [ -z "$CORE_VERSION" ]; then
+            echo 'ESP32 core version is not configured.'
+            exit 1
+          fi
+          arduino-cli core update-index
+          arduino-cli core install "esp32:esp32@$CORE_VERSION"
+
+      - name: Install Arduino libraries
+        run: |
+          arduino-cli lib update-index
+          arduino-cli lib install ArduinoJson
+
+      - name: Compile VoiceLamp
+        env:
+          FQBN_OPTIONS: ${{ inputs.fqbn_options || vars.ESP32_FQBN_OPTIONS }}
+        run: |
+          FQBN='esp32:esp32:esp32s3'
+          if [ -n "$FQBN_OPTIONS" ]; then
+            FQBN="$FQBN:$FQBN_OPTIONS"
+          fi
+          mkdir -p build
+          arduino-cli compile --fqbn "$FQBN" --output-dir build VoiceLamp
+          test -s build/VoiceLamp.ino.bin
+
+      - name: Prepare release files
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          BIN='build/VoiceLamp.ino.bin'
+          SHA256="$(sha256sum "$BIN" | awk '{print $1}')"
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/VoiceLamp.ino.bin"
+          jq -n \
+            --arg device 'voicelamp-esp32-s3' \
+            --arg version "$VERSION" \
+            --arg firmware_url "$URL" \
+            --arg sha256 "$SHA256" \
+            '{device:$device,version:$version,firmware_url:$firmware_url,sha256:$sha256,mandatory:false}' \
+            > build/manifest.json
+          gh release create "$GITHUB_REF_NAME" \
+            "$BIN" build/manifest.json \
+            --title "VoiceLamp $GITHUB_REF_NAME" \
+            --generate-notes
+
+      - name: Upload build artifact (manual run)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: VoiceLamp-firmware
+          path: build/VoiceLamp.ino.bin
