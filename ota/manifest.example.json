@@ -1,6 +1,6 @@
 {
   "device": "voicelamp-esp32-s3",
-  "version": "1.0.0",
+  "version": "3.3.11",
   "firmware_url": "https://github.com/pannawat05/voice_lamp/releases/download/v1.0.0/VoiceLamp.ino.bin",
   "sha256": "REPLACE_WITH_RELEASE_SHA256",
   "mandatory": false
