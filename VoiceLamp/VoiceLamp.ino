@@ -14,7 +14,7 @@
 // USER CONFIGURATION
 // =================================================
 
-const char* WHISPER_API_URL = "https://00b3-34-87-60-249.ngrok-free.app/transcribe";
+const char* WHISPER_API_URL = "https://9216-34-87-60-249.ngrok-free.app/transcribe";
 const char* WHISPER_API_KEY = "pannawatlertkomenkul";
 
 #define I2S_BCLK 7
