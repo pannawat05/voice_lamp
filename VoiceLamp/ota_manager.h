@@ -151,7 +151,7 @@ static bool voicelampDownloadAndInstall(const String& firmwareUrl, const String&
 
   mbedtls_sha256_context sha;
   mbedtls_sha256_init(&sha);
-  if (mbedtls_sha256_starts_ret(&sha, 0) != 0) {
+  if (mbedtls_sha256_starts(&sha, 0) != 0) {
     Serial.println("[OTA] SHA-256 initialization failed");
     mbedtls_sha256_free(&sha);
     Update.abort();
@@ -195,7 +195,7 @@ static bool voicelampDownloadAndInstall(const String& firmwareUrl, const String&
       break;
     }
 
-    if (mbedtls_sha256_update_ret(&sha, buffer, (size_t)bytesRead) != 0) {
+    if (mbedtls_sha256_update(&sha, buffer, (size_t)bytesRead) != 0) {
       failed = true;
       Serial.println("[OTA] SHA-256 update failed");
       break;
@@ -209,7 +209,7 @@ static bool voicelampDownloadAndInstall(const String& firmwareUrl, const String&
   }
 
   uint8_t digest[32];
-  if (!failed && mbedtls_sha256_finish_ret(&sha, digest) != 0) {
+  if (!failed && mbedtls_sha256_finish(&sha, digest) != 0) {
     failed = true;
     Serial.println("[OTA] SHA-256 finalization failed");
   }
